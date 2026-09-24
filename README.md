@@ -6,13 +6,13 @@ server over SSH — one number on standalone, a per-tenant breakdown on multi-te
 ## Usage
 
 ```bash
-./ext-count.sh              # prompts for host, user (root), port (22), password
+./ext-count.sh              # prompts for host, user (root), port (22)
 ./ext-count.sh 1.2.3.4      # host as argument, prompts for the rest
 ```
 
-The password is read hidden, used only for that one SSH session, and never
-written anywhere (passed to `sshpass` via an env var, so it never shows in `ps`).
-Leave it blank if your SSH key is already on the box.
+Authentication is left entirely to `ssh` — your key if you have one on the box,
+otherwise `ssh` asks for the password itself. The script never reads, stores or
+forwards a password, so there is nothing to leak and nothing extra to install.
 
 ## Output
 
@@ -56,7 +56,7 @@ worked example showing why.
 
 ## Requirements
 
-- `sshpass` on the machine you run this from (`apt install sshpass`) — only
-  needed if you use password auth; key auth needs nothing extra.
+- `bash` and `ssh` on the machine you run this from. Nothing else — no
+  `sshpass`, no other packages.
 - SSH access to the PBXware server as a user that can run `mysql` (typically
   `root`).

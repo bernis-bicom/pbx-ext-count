@@ -2,29 +2,33 @@
 #
 # ext-count.sh — SSH into a PBXware server and print how many extensions exist.
 #
-#   ./ext-count.sh              # prompts for host, user, port, password
+#   ./ext-count.sh              # prompts for host, user, port
 #   ./ext-count.sh 1.2.3.4      # host as argument, prompts for the rest
 #
 # On MT systems you get one line per tenant plus a total; on standalone, a
-# single count. The password is read hidden, used only for this connection,
-# and never written anywhere.
+# single count.
+#
+# Authentication is left entirely to ssh: your key if you have one on the box,
+# otherwise ssh's own password prompt. This script never reads, stores or
+# forwards a password, and needs nothing installed beyond ssh itself.
 #
 set -euo pipefail
 
 HOST="${1:-}"
 [[ -n "$HOST" ]] || read -rp "PBX host / IP: " HOST
 [[ -n "$HOST" ]] || { echo "error: host is required" >&2; exit 1; }
-read -rp  "SSH user [root]: " RUSER; RUSER="${RUSER:-root}"
-read -rp  "SSH port [22]: "   PORT;  PORT="${PORT:-22}"
-read -rsp "Password for ${RUSER}@${HOST} (blank = use SSH key): " SSHPASS; echo
+read -rp "SSH user [root]: " RUSER; RUSER="${RUSER:-root}"
+read -rp "SSH port [22]: "   PORT;  PORT="${PORT:-22}"
 
 SSH_OPTS=(-p "$PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10)
 
 # The remote part: find mysql (PBXware lives in a chroot at /opt/pbxware/pw),
 # detect MT vs standalone, count rows the same way the GUI/API do
 # (service registry in admin_site, ref = sip:ext / iax:ext).
-run_remote() {
-  "$@" "${RUSER}@${HOST}" sh -s <<'REMOTE'
+#
+# ssh prompts for the password on /dev/tty, so feeding the script in on stdin
+# does not interfere with authentication.
+ssh "${SSH_OPTS[@]}" "${RUSER}@${HOST}" sh -s <<'REMOTE'
 set -e
 if [ -d /opt/pbxware/pw ]; then
   M="chroot /opt/pbxware/pw mysql"
@@ -59,11 +63,3 @@ else
   echo "Extensions: $n"
 fi
 REMOTE
-}
-
-if [[ -n "$SSHPASS" ]]; then
-  export SSHPASS
-  run_remote sshpass -e ssh "${SSH_OPTS[@]}"   # password via env, never on disk or in `ps`
-else
-  run_remote ssh "${SSH_OPTS[@]}"
-fi
