@@ -76,17 +76,23 @@ REMOTE
 if [[ "$DATA" == *$'\t'* ]]; then
   # Multi-tenant. The name comes last because tab counts as whitespace to
   # read: an empty name in the middle would collapse and shift the columns.
-  printf '%-12s %-28s %s\n' "TENANT" "NAME" "EXTENSIONS"
+  # The name column is at least 28 wide and grows to fit the longest name, so
+  # the counts stay lined up under EXTENSIONS.
+  W=28
+  while IFS=$'\t' read -r _ _ name; do
+    if (( ${#name} > W )); then W=${#name}; fi
+  done <<<"$DATA"
+  printf "%-12s %-${W}s %s\n" "TENANT" "NAME" "EXTENSIONS"
   TOTAL=0
   CSV_TEXT="tenant,name,extensions"$'\n'
   while IFS=$'\t' read -r code n name; do
     # n goes through $((...)), which would run code the server smuggled into it
     [[ "$n" =~ ^[0-9]+$ ]] || { echo "error: unexpected reply from server: $code $n" >&2; exit 4; }
-    printf '%-12s %-28s %s\n' "$code" "${name:--}" "$n"
+    printf "%-12s %-${W}s %s\n" "$code" "${name:--}" "$n"
     TOTAL=$((TOTAL + n))
     CSV_TEXT+="$code,\"${name//\"/\"\"}\",$n"$'\n'
   done <<<"$DATA"
-  echo "-------------------------------------------------"
+  printf '%*s\n' $((W + 21)) '' | tr ' ' '-'
   echo "TOTAL: $TOTAL extensions"
 else
   # Standalone
