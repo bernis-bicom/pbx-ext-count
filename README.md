@@ -1,5 +1,10 @@
 # pbx-ext-count
 
+> **Replaced by `dt extensions`.** The D&T team's `dt` tool (`bernis/dt` on our Gitea) counts
+> the same way and adds disabled and archived columns, the licence limit, `--list`, and a CSV
+> that keeps tenant names from running as spreadsheet formulas. On a box with `dt` in PATH:
+> `ssh -p 2020 root@HOST dt ext --csv > HOST.csv`. This script is no longer updated.
+
 Count the extensions on a [PBXware](https://www.bicomsystems.com/products/pbxware)
 server over SSH — one number on standalone, a per-tenant breakdown on multi-tenant.
 
